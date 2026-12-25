@@ -50,7 +50,7 @@ export class InputManager {
   public pointerLocked = false;
   public sensitivity = 1.0;
   public interactKey = 'KeyE';
-  public uiBlocked = false;
+  public uiBlocked = true;
 
   private canvas: HTMLCanvasElement;
 
@@ -128,11 +128,28 @@ export class InputManager {
 
     document.addEventListener('pointerlockchange', () => {
       this.pointerLocked = document.pointerLockElement === this.canvas;
+      // Never allow an in-flight pointer lock to stay engaged while any UI modal (Vault, Car Selection, Pause, etc.) is open!
+      if (this.uiBlocked && document.pointerLockElement) {
+        this.releasePointerLock();
+      }
+      this.syncCursorVisibility();
     });
   }
 
+  public syncCursorVisibility(): void {
+    const showCursor = this.uiBlocked || !this.pointerLocked;
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.cursor = showCursor ? 'auto' : 'none';
+      document.body.style.cursor = showCursor ? 'auto' : 'none';
+    }
+    this.canvas.style.cursor = showCursor ? 'auto' : 'none';
+  }
+
   public requestPointerLock(): void {
-    if (this.uiBlocked || document.hidden || !document.hasFocus()) return;
+    if (this.uiBlocked || document.hidden || !document.hasFocus()) {
+      this.releasePointerLock();
+      return;
+    }
     if (document.pointerLockElement !== this.canvas && typeof this.canvas.requestPointerLock === 'function') {
       this.canvas.focus();
       try {
@@ -147,12 +164,19 @@ export class InputManager {
   }
 
   public releasePointerLock(): void {
+    this.pointerLocked = false;
+    this.draggingLook = false;
+    this.mouseButtons.clear();
     if (document.pointerLockElement) {
       try { document.exitPointerLock?.(); } catch { /* ignore */ }
     }
+    this.syncCursorVisibility();
   }
 
   public poll(dt: number, touch?: TouchInputState): InputState {
+    if (this.uiBlocked && document.pointerLockElement) {
+      this.releasePointerLock();
+    }
     let moveX = 0;
     let moveZ = 0;
     if (!this.uiBlocked) {

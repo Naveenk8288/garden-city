@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gcu-app-cache-v6';
+const CACHE_NAME = 'gcu-app-cache-v7';
 
 const APP_SHELL = [
   './',

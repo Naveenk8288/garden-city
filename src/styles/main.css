@@ -1764,7 +1764,8 @@ html, body, #game-root {
   position: fixed;
   inset: 0;
   z-index: 45;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: default;
   overflow: hidden;
   background: radial-gradient(ellipse at center, rgba(10, 6, 4, 0) 40%, rgba(6, 4, 3, 0.52) 100%);
 }
@@ -3838,6 +3839,7 @@ body.touch-active .controls-strip {
   color: var(--v-text);
   font-family: 'Inter', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  cursor: default;
   overflow: clip;
 }
 
@@ -4375,6 +4377,7 @@ body.touch-active .controls-strip {
   color: var(--v-ltext);
   clip-path: inset(0 0 0 100%);
   pointer-events: none;
+  cursor: default;
   overflow: hidden;
 }
 

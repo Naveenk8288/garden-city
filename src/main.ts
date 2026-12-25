@@ -316,6 +316,7 @@ class GardenCityGame {
     this.wireQualityManager();
     this.loadSavedProgress();
     this.bindUI();
+    this.syncUIBlockState();
     this.syncQualitySettingsUI();
     this.exposeDebugBridge();
 
@@ -785,6 +786,8 @@ class GardenCityGame {
     document.getElementById('hud')?.classList.add('hidden');
     this.cityMapUI.setOpen(false);
     this.shopMetroUI.closeAll();
+    this.input.uiBlocked = true;
+    this.input.releasePointerLock();
     this.carConfigurator.setOpen(true);
     this.syncUIBlockState();
   }
@@ -845,6 +848,8 @@ class GardenCityGame {
     this.env.ambientLight.visible = false;
     this.fittingRoom.setActive(true);
     this.player.resetVaultCamera(FITTING_ROOM_ORIGIN);
+    this.input.uiBlocked = true;
+    this.input.releasePointerLock();
     this.wardrobeUI.setOpen(true);
     this.syncUIBlockState();
   }
@@ -1024,6 +1029,7 @@ class GardenCityGame {
 
   private syncUIBlockState(): void {
     const anyModal =
+      !this.started ||
       this.paused ||
       this.cityMapUI.isOpen ||
       this.shopMetroUI.metroOpen ||
@@ -1045,6 +1051,7 @@ class GardenCityGame {
     } else if (this.started) {
       this.input.requestPointerLock();
     }
+    this.input.syncCursorVisibility();
   }
 
   private bindUI(): void {
