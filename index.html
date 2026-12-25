@@ -68,40 +68,162 @@
         </div>
       </div>
 
-      <!-- Title / Loading Screen -->
-      <div id="title-screen" class="overlay-screen">
-        <div class="title-backdrop"></div>
-        <div class="title-content">
-          <div class="title-brand-row">
-            <img src="./icons/icon-192.png" alt="Garden City Underworld App Icon" class="title-app-emblem" />
-            <div class="title-kicker">ಬೆಂಗಳೂರು ಭೂಗತ ಲೋಕ • BENGALURU OPEN WORLD</div>
-          </div>
-          <h1 class="game-title">GARDEN CITY<br /><span>UNDERWORLD</span></h1>
-          <p class="title-subtitle">
-            Rise from the monsoon alleys of Old Bengaluru to rule the Silicon Plateau.
-            Real OpenStreetMap streets, Namma Metro transit, fictional crews & turf warfare.
-          </p>
-          <div id="loading-status" class="loading-box">
-            <div class="loading-bar-track"><div id="loading-bar-fill"></div></div>
-            <div id="loading-text">Initializing WebGL2 &amp; Rapier Physics...</div>
-            <div id="boot-retry-actions" class="boot-retry-actions hidden">
-              <button onclick="window.location.href='./?safeLite=1'" class="btn-primary">OPEN IN SAFE MOBILE LITE MODE</button>
-              <button onclick="window.location.reload()" class="btn-secondary">RETRY</button>
+      <!-- Scroll-Driven Night-City Start Hero Screen (UI layout with Garden City Underworld content & custom N emblem) -->
+      <div id="title-screen" class="nc-screen">
+        <!-- Full-screen night loader with two dotted ellipses orbiting the uploaded metallic "N" emblem -->
+        <div id="nc-loader" class="nc-loader" aria-label="Loading Garden City">
+          <div class="nc-loader-stage">
+            <svg class="nc-loader-orbits" viewBox="0 0 260 260" aria-hidden="true">
+              <ellipse
+                cx="130"
+                cy="130"
+                rx="116"
+                ry="44"
+                transform="rotate(-14 130 130)"
+                fill="none"
+                stroke="#3fd8ff"
+                stroke-opacity="0.48"
+                stroke-width="1.5"
+                stroke-dasharray="2.5 7.5"
+                stroke-linecap="round"
+              />
+              <circle
+                cx="130"
+                cy="130"
+                r="74"
+                fill="none"
+                stroke="#f4f6fa"
+                stroke-opacity="0.28"
+                stroke-width="1.4"
+                stroke-dasharray="2 7"
+                stroke-linecap="round"
+              />
+            </svg>
+            <div class="nc-loader-mark">
+              <img src="./icons/n-emblem-splash.png" alt="Garden City Emblem" class="nc-loader-emblem" />
             </div>
           </div>
-          <div id="title-actions" class="title-actions hidden">
-            <button id="btn-play" class="btn-primary">ENTER BENGALURU</button>
-            <button id="btn-install-app" data-install-app-btn class="btn-install">⬇ INSTALL APP</button>
-            <button id="btn-title-account" data-account-btn class="btn-secondary">GMAIL ACCOUNT</button>
-            <button id="btn-title-vault" class="btn-secondary">CHARACTERS &amp; VAULT</button>
-            <button id="btn-title-privacy" data-privacy-btn class="btn-secondary">PRIVACY &amp; DATA</button>
-            <button id="btn-credits" class="btn-secondary">CREDITS &amp; OSM DATA</button>
-          </div>
-          <div class="title-footer">
-            <span>All crews, characters &amp; businesses are fictional. Temples, mosques &amp; churches are combat safe zones.</span>
-            <span>Map data © OpenStreetMap contributors</span>
+        </div>
+
+        <!-- 420vh scroll track holding sticky 100vh isometric night-city video scene -->
+        <div id="nc-scroll-track" class="nc-scroll-track">
+          <div class="nc-scene">
+            <video
+              id="nc-city-video"
+              class="nc-city-video"
+              muted
+              playsinline
+              preload="auto"
+              poster="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/33150b94-09f7-47da-a7c9-3ae76c2dd7eb.jpg"
+            ></video>
+            <div class="nc-scene-shade" aria-hidden="true"></div>
           </div>
         </div>
+
+        <!-- Fixed 3-column Top Nav (58u tall) -->
+        <header class="nc-nav">
+          <div class="nc-nav-left">
+            <button id="btn-nc-zones" type="button" class="nc-nav-link">OUR ZONES</button>
+            <button id="btn-nc-story" type="button" class="nc-nav-link">OUR CAMPAIGN</button>
+          </div>
+          <div class="nc-nav-center">
+            <img src="./icons/n-emblem-splash.png" alt="" class="nc-nav-emblem" />
+            <span class="nc-wordmark">GARDEN CITY</span>
+          </div>
+          <div class="nc-nav-right">
+            <button id="btn-title-vault" type="button" class="nc-pill nc-pill-grey" disabled>VAULT</button>
+            <button id="btn-play" type="button" class="nc-pill nc-pill-lime" disabled>LOADING…</button>
+          </div>
+        </header>
+
+        <!-- Fixed Centered Hero Copy inside perspective: 900u stage -->
+        <div class="nc-hero-stage">
+          <div id="nc-hero-copy" class="nc-hero-copy">
+            <h1 class="nc-headline">
+              Garden City<br />Underworld
+            </h1>
+            <p class="nc-subline">
+              Open-world Bengaluru. Real streets. Live Namma Metro.<br />
+              Rise from the monsoon alleys of Old City to command eight<br />
+              districts, fictional crews, vehicles &amp; high-stakes turf wars.
+            </p>
+
+            <!-- Live Engine Boot Status (auto-hides once ready) -->
+            <div id="loading-status" class="nc-loading-box">
+              <div class="nc-loading-track"><div id="loading-bar-fill"></div></div>
+              <div id="loading-text">Initializing WebGL2 &amp; Rapier Physics...</div>
+              <div id="boot-retry-actions" class="boot-retry-actions hidden">
+                <button onclick="window.location.href='./?safeLite=1'" class="nc-pill nc-pill-lime">SAFE MOBILE LITE</button>
+                <button onclick="window.location.reload()" class="nc-pill nc-pill-grey">RETRY</button>
+              </div>
+            </div>
+
+            <!-- Subtle quick-links once engine is ready (preserves all app controls) -->
+            <div id="title-actions" class="nc-quick-links hidden">
+              <button id="btn-install-app" data-install-app-btn type="button" class="nc-qlink nc-qlink-cyan">⬇ INSTALL APP</button>
+              <button id="btn-title-account" data-account-btn type="button" class="nc-qlink">GMAIL ACCOUNT</button>
+              <button id="btn-title-privacy" data-privacy-btn type="button" class="nc-qlink">PRIVACY &amp; DATA</button>
+              <button id="btn-credits" type="button" class="nc-qlink">CREDITS &amp; OSM</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom-Centered Scroll Cue with draining 1px underline -->
+        <button id="nc-scroll-cue" type="button" class="nc-scroll-cue">
+          <span>SCROLL TO DISCOVER BENGALURU</span>
+          <span class="nc-scroll-cue-track"><span id="nc-scroll-cue-line" class="nc-scroll-cue-line"></span></span>
+        </button>
+
+        <!-- Fixed Bottom-Left 4-Step Process List (430u wide) -->
+        <aside id="nc-process-list" class="nc-process" aria-label="Bengaluru Game Overview">
+          <div class="nc-proc-row is-active" data-step="0">
+            <div class="nc-proc-head">
+              <span class="nc-proc-num">01</span>
+              <span class="nc-proc-title">Real Bengaluru streets</span>
+            </div>
+            <div class="nc-proc-body">
+              <div class="nc-proc-inner">
+                <p>Explore a real-map recreation across Central, Old City, East, South, Electronic City, West, North and Airport — with live skyline Namma Metro transit.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="nc-proc-row" data-step="1">
+            <div class="nc-proc-head">
+              <span class="nc-proc-num">02</span>
+              <span class="nc-proc-title">Eight-chapter campaign</span>
+            </div>
+            <div class="nc-proc-body">
+              <div class="nc-proc-inner">
+                <p>Experience camera-driven skippable cutscenes, rival zone bosses, dialogue choices and dual endings with English, Kannada and Hindi subtitles.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="nc-proc-row" data-step="2">
+            <div class="nc-proc-head">
+              <span class="nc-proc-num">03</span>
+              <span class="nc-proc-title">Custom vault &amp; arsenal</span>
+            </div>
+            <div class="nc-proc-body">
+              <div class="nc-proc-inner">
+                <p>Step into the dark studio Fitting Room to mix 3,087 hero combinations, draw 15 weapons from your pocket holster, and drive cars, bikes and autos.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="nc-proc-row" data-step="3">
+            <div class="nc-proc-head">
+              <span class="nc-proc-num">04</span>
+              <span class="nc-proc-title">Fictional world &amp; safe zones</span>
+            </div>
+            <div class="nc-proc-body">
+              <div class="nc-proc-inner">
+                <p>All crews, characters and brands stay 100% fictional. Every temple, mosque and church remains a protected combat-free safe zone. Map © OpenStreetMap contributors.</p>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
 
       <!-- HUD Overlay -->

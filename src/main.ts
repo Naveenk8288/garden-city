@@ -38,6 +38,7 @@ import { TouchControlsUI, TouchModePref } from './ui/TouchControlsUI';
 import { PrivacyManager, safeStorageGet, safeStorageSet } from './security/PrivacyManager';
 import { clearChildren, el } from './security/SafeDOM';
 import { LaunchSplashAndAuth } from './ui/LaunchSplashAndAuth';
+import { StartHeroController } from './ui/StartHeroController';
 import {
   CharacterLoadout,
   loadCharacterLoadout,
@@ -93,6 +94,7 @@ class GardenCityGame {
   private touchControls = new TouchControlsUI();
   private privacy = new PrivacyManager(true);
   private launchAuth = new LaunchSplashAndAuth(true);
+  private startHero = new StartHeroController();
   private characterLoadout: CharacterLoadout = loadCharacterLoadout();
   private lastFps = 60;
 
@@ -190,8 +192,12 @@ class GardenCityGame {
   private setLoadProgress(msg: string, pct: number): void {
     const fill = document.getElementById('loading-bar-fill');
     const txt = document.getElementById('loading-text');
+    const playBtn = document.getElementById('btn-play') as HTMLButtonElement | null;
     if (fill) fill.style.width = `${pct}%`;
     if (txt) txt.textContent = msg;
+    if (playBtn && pct < 100) {
+      playBtn.textContent = `LOADING ${Math.round(pct)}%`;
+    }
   }
 
   public async boot(): Promise<void> {
@@ -304,6 +310,15 @@ class GardenCityGame {
     this.setLoadProgress('Ready — Welcome to Garden City Underworld', 100);
     document.getElementById('loading-status')?.classList.add('hidden');
     document.getElementById('title-actions')?.classList.remove('hidden');
+    const playBtn = document.getElementById('btn-play') as HTMLButtonElement | null;
+    const vaultBtn = document.getElementById('btn-title-vault') as HTMLButtonElement | null;
+    if (playBtn) {
+      playBtn.disabled = false;
+      playBtn.textContent = 'ENTER CITY';
+    }
+    if (vaultBtn) {
+      vaultBtn.disabled = false;
+    }
     this.privacy.maybeShowFirstLaunchConsent();
 
     requestAnimationFrame(this.loop);
@@ -399,6 +414,7 @@ class GardenCityGame {
 
   private exposeDebugBridge(): void {
     (window as unknown as Record<string, unknown>).__GCU_DEBUG__ = {
+      scrollStartHero: (p: number) => this.startHero.scrollToProgress(p),
       startGame: () => {
         if (!this.started) {
           this.started = true;
