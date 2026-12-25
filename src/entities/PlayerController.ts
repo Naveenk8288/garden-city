@@ -38,8 +38,11 @@ export class PlayerController {
   public sprintMult = 1.0;
   public incomingDamageMult = 1.0;
   public inVehicle = false;
-  public vaultSpinAngle = 0;
-  public vaultAutoSpin = true;
+  public vaultSpinAngle = Math.PI - 0.24;
+  public vaultAutoSpin = false;
+  private vaultCamPos = new THREE.Vector3();
+  private vaultCamLook = new THREE.Vector3();
+  private vaultCamInit = false;
 
   public stance: PlayerStance = {
     isCrouching: false,
@@ -166,51 +169,125 @@ export class PlayerController {
     }
   }
 
-  public updateVaultShowcase(dt: number, camera: THREE.PerspectiveCamera): void {
+  public resetVaultCamera(stageOrigin: THREE.Vector3): void {
+    this.vaultCamInit = false;
+    this.vaultSpinAngle = Math.PI - 0.24;
+    this.vaultCamPos.set(stageOrigin.x, stageOrigin.y + 1.18, stageOrigin.z + 3.55);
+    this.vaultCamLook.set(stageOrigin.x, stageOrigin.y + 0.96, stageOrigin.z);
+  }
+
+  public restoreFromVaultShowcase(): void {
+    this.vaultCamInit = false;
+    this.mesh.position.copy(this.position);
+    this.mesh.rotation.y = this.characterYaw;
+  }
+
+  public updateVaultShowcase(
+    dt: number,
+    camera: THREE.PerspectiveCamera,
+    stageOrigin: THREE.Vector3,
+    focus: 'overview' | 'characters' | 'face' | 'dress' | 'pants' | 'shoes' = 'overview',
+    isCompactViewport = false
+  ): void {
     this.mesh.visible = true;
     if (this.vaultAutoSpin) {
-      this.vaultSpinAngle += dt * 0.52;
+      this.vaultSpinAngle += dt * 0.58;
     }
-    this.mesh.position.copy(this.position);
-    this.mesh.rotation.y = this.yaw + Math.PI + this.vaultSpinAngle;
+    this.mesh.position.copy(stageOrigin);
 
-    // Subtle heroic lobby breathing idle pose
-    this.animPhase += dt * 2.0;
-    this.rig.hips.position.y = 0.93 + Math.sin(this.animPhase) * 0.009;
-    this.rig.torso.rotation.set(0.02, 0, 0);
-    this.rig.headGroup.rotation.set(0, 0, 0);
-    this.rig.leftHip.rotation.set(0.03, 0, -0.08);
-    this.rig.rightHip.rotation.set(-0.03, 0, 0.08);
-    this.rig.leftKnee.rotation.set(-0.04, 0, 0);
-    this.rig.rightKnee.rotation.set(-0.04, 0, 0);
-    this.rig.leftShoulder.rotation.set(0.06, 0, 0.14);
-    this.rig.leftElbow.rotation.set(0.18, 0, 0);
-    this.rig.rightShoulder.rotation.set(0.06, 0, -0.14);
-    this.rig.rightElbow.rotation.set(0.18, 0, 0);
-    this.rig.rightWrist.rotation.set(0, 0, 0);
-    this.animateWingsAndRibbon(this.animPhase, 0.15);
+    // Subtle heroic catwalk stride in overview / pants / shoes; poised breathing stance for close-ups
+    const isWalkingPose = focus === 'overview' || focus === 'pants' || focus === 'shoes';
+    this.animPhase += dt * (isWalkingPose ? 3.4 : 2.0);
+    const gentleSway = this.vaultAutoSpin ? 0 : Math.sin(this.animPhase * 0.22) * 0.14;
+    this.mesh.rotation.y = this.vaultSpinAngle + gentleSway;
 
-    // Frame full-body character cleanly on the left side of the viewport (right half hosts Vault panel!)
-    const camDist = 2.95;
-    const fwdX = -Math.sin(this.yaw);
-    const fwdZ = -Math.cos(this.yaw);
-    const rightX = Math.cos(this.yaw);
-    const rightZ = -Math.sin(this.yaw);
+    if (isWalkingPose) {
+      const s = Math.sin(this.animPhase);
+      const c = Math.cos(this.animPhase);
+      this.rig.hips.position.y = 0.93 + Math.abs(c) * 0.022;
+      this.rig.torso.rotation.set(0.03, s * 0.06, 0);
+      this.rig.headGroup.rotation.set(-0.02, -s * 0.05, 0);
+      this.rig.leftHip.rotation.set(s * 0.34, 0, -0.05);
+      this.rig.rightHip.rotation.set(-s * 0.34, 0, 0.05);
+      this.rig.leftKnee.rotation.set(Math.max(0, -s) * 0.42 + 0.06, 0, 0);
+      this.rig.rightKnee.rotation.set(Math.max(0, s) * 0.42 + 0.06, 0, 0);
+      this.rig.leftShoulder.rotation.set(-s * 0.24, 0, 0.11);
+      this.rig.leftElbow.rotation.set(0.22 + Math.max(0, s) * 0.14, 0, 0);
+      this.rig.rightShoulder.rotation.set(s * 0.24, 0, -0.11);
+      this.rig.rightElbow.rotation.set(0.22 + Math.max(0, -s) * 0.14, 0, 0);
+      this.rig.rightWrist.rotation.set(0, 0, 0);
+      this.animateWingsAndRibbon(this.animPhase, 0.35);
+    } else {
+      this.rig.hips.position.y = 0.93 + Math.sin(this.animPhase) * 0.01;
+      this.rig.torso.rotation.set(0.02, 0, 0);
+      this.rig.headGroup.rotation.set(0, 0, 0);
+      this.rig.leftHip.rotation.set(0.04, 0, -0.07);
+      this.rig.rightHip.rotation.set(-0.04, 0, 0.07);
+      this.rig.leftKnee.rotation.set(-0.03, 0, 0);
+      this.rig.rightKnee.rotation.set(-0.03, 0, 0);
+      this.rig.leftShoulder.rotation.set(0.06, 0, 0.13);
+      this.rig.leftElbow.rotation.set(0.2, 0, 0);
+      this.rig.rightShoulder.rotation.set(0.06, 0, -0.13);
+      this.rig.rightElbow.rotation.set(0.2, 0, 0);
+      this.rig.rightWrist.rotation.set(0, 0, 0);
+      this.animateWingsAndRibbon(this.animPhase, 0.18);
+    }
 
-    const desiredCam = new THREE.Vector3(
-      this.position.x - fwdX * camDist + rightX * 0.72,
-      this.position.y + 1.15,
-      this.position.z - fwdZ * camDist + rightZ * 0.72
-    );
-    const desiredLook = new THREE.Vector3(
-      this.position.x + rightX * 0.72,
-      this.position.y + 0.98,
-      this.position.z + rightZ * 0.72
-    );
-    camera.position.lerp(desiredCam, Math.min(1, dt * 8));
-    camera.lookAt(desiredLook);
-    if (Math.abs(camera.fov - 46) > 0.2) {
-      camera.fov = THREE.MathUtils.lerp(camera.fov, 46, Math.min(1, dt * 8));
+    // Dynamic fitting-room framing tailored to the active section (centered between left copy & right card deck)
+    let camDist = 3.45;
+    let camY = 1.18;
+    let lookY = 0.96;
+    let lookX = 0.0;
+    let targetFov = 44;
+
+    if (focus === 'overview') {
+      camDist = isCompactViewport ? 3.85 : 3.55;
+      camY = 1.18;
+      lookY = isCompactViewport ? 0.85 : 0.98;
+      targetFov = 46;
+    } else if (focus === 'face') {
+      camDist = isCompactViewport ? 1.95 : 1.72;
+      camY = 1.56;
+      lookY = isCompactViewport ? 1.44 : 1.54;
+      lookX = isCompactViewport ? 0 : 0.04;
+      targetFov = 38;
+    } else if (focus === 'dress' || focus === 'characters') {
+      camDist = isCompactViewport ? 3.25 : 2.55;
+      camY = 1.24;
+      lookY = isCompactViewport ? 0.92 : 1.15;
+      lookX = isCompactViewport ? 0 : 0.05;
+      targetFov = 42;
+    } else if (focus === 'pants') {
+      camDist = isCompactViewport ? 3.45 : 3.15;
+      camY = 1.05;
+      lookY = isCompactViewport ? 0.78 : 0.92;
+      lookX = isCompactViewport ? 0 : 0.05;
+      targetFov = 44;
+    } else if (focus === 'shoes') {
+      camDist = isCompactViewport ? 2.65 : 2.35;
+      camY = 0.62;
+      lookY = isCompactViewport ? 0.42 : 0.5;
+      lookX = isCompactViewport ? 0 : 0.04;
+      targetFov = 42;
+    }
+
+    const desiredCam = new THREE.Vector3(stageOrigin.x + lookX, stageOrigin.y + camY, stageOrigin.z + camDist);
+    const desiredLook = new THREE.Vector3(stageOrigin.x + lookX, stageOrigin.y + lookY, stageOrigin.z);
+
+    if (!this.vaultCamInit) {
+      this.vaultCamPos.copy(desiredCam);
+      this.vaultCamLook.copy(desiredLook);
+      this.vaultCamInit = true;
+    } else {
+      const k = Math.min(1, dt * 6.5);
+      this.vaultCamPos.lerp(desiredCam, k);
+      this.vaultCamLook.lerp(desiredLook, k);
+    }
+
+    camera.position.copy(this.vaultCamPos);
+    camera.lookAt(this.vaultCamLook);
+    if (Math.abs(camera.fov - targetFov) > 0.15) {
+      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt * 6.5));
       camera.updateProjectionMatrix();
     }
   }

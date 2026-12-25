@@ -434,36 +434,8 @@
         </div>
       </div>
 
-      <!-- Free Fire-Style Character & Wardrobe Vault (Live 3D Showcase on Left + Customization Drawer on Right) -->
-      <div id="wardrobe-modal" class="vault-overlay hidden">
-        <div class="vault-hero-badge">
-          <div id="vault-perk-title" class="vault-perk-title">ARJUN "STRIKER" • SKILL: EAGLE FOCUS</div>
-          <div id="vault-perk-desc" class="vault-perk-desc">Old City Marksman — +20% Headshot Damage &amp; Tighter ADS</div>
-          <div class="vault-preview-controls">
-            <button id="btn-vault-rotate" class="btn-secondary">↺ PAUSE / SPIN 360°</button>
-            <button id="btn-vault-random" class="btn-secondary">🎲 RANDOM OUTFIT</button>
-          </div>
-        </div>
-        <div class="vault-drawer">
-          <div class="vault-header">
-            <div>
-              <h2>CHARACTERS &amp; VAULT</h2>
-              <span class="panel-sub">Mix &amp; match 7 Heroes (incl. Aura Seraph &amp; Striker), Faces, Dresses, Pants &amp; Shoes — live 3D preview</span>
-            </div>
-          </div>
-          <div class="vault-tabs">
-            <button class="vault-tab active" data-tab="characters">CHARACTERS</button>
-            <button class="vault-tab" data-tab="face">FACE</button>
-            <button class="vault-tab" data-tab="dress">DRESS</button>
-            <button class="vault-tab" data-tab="pants">PANTS</button>
-            <button class="vault-tab" data-tab="shoes">SHOES</button>
-          </div>
-          <div id="vault-grid" class="vault-grid"></div>
-          <div class="vault-footer">
-            <button id="btn-vault-done" class="btn-primary" style="width:100%;">EQUIP &amp; ENTER CITY</button>
-          </div>
-        </div>
-      </div>
+      <!-- Futuristic Dark Studio Fitting-Room Character & Wardrobe Vault Overlay (Built via SafeDOM in WardrobeUI.ts) -->
+      <div id="wardrobe-modal" class="vault-overlay hidden" role="dialog" aria-label="Character and Wardrobe Vault"></div>
 
       <!-- Credits Modal -->
       <div id="credits-modal" class="modal-overlay hidden">

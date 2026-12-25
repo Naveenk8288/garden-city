@@ -27,6 +27,7 @@ import { WeaponUI } from './ui/WeaponUI';
 import { CityMapUI } from './ui/CityMapUI';
 import { ShopMetroUI, SubtitleLang } from './ui/ShopMetroUI';
 import { WardrobeUI } from './ui/WardrobeUI';
+import { FITTING_ROOM_ORIGIN, FittingRoomStage } from './ui/FittingRoomStage';
 import { gameBus } from './core/EventBus';
 import { DialogueSystem } from './story/DialogueSystem';
 import { CutsceneManager } from './story/CutsceneManager';
@@ -83,6 +84,7 @@ class GardenCityGame {
   private cityMapUI = new CityMapUI();
   private shopMetroUI = new ShopMetroUI();
   private wardrobeUI!: WardrobeUI;
+  private fittingRoom!: FittingRoomStage;
   private dialogue!: DialogueSystem;
   private cutscenes!: CutsceneManager;
   private campaign!: CampaignManager;
@@ -256,6 +258,7 @@ class GardenCityGame {
 
     this.setLoadProgress('Initializing Combat, Crews, Vehicles & Namma Metro...', 86);
     this.wardrobeUI = new WardrobeUI(this.characterLoadout);
+    this.fittingRoom = new FittingRoomStage(this.scene);
     this.player = new PlayerController(this.scene, this.physics, spawnPos, this.characterLoadout);
     this.player.yaw = roadSpot.yaw;
     this.player.characterYaw = roadSpot.yaw;
@@ -712,16 +715,19 @@ class GardenCityGame {
 
     this.wardrobeUI.onRotateToggle = () => {
       this.player.vaultAutoSpin = !this.player.vaultAutoSpin;
+      return this.player.vaultAutoSpin;
+    };
+
+    this.wardrobeUI.onSpinDrag = (deltaRad) => {
+      this.player.vaultSpinAngle += deltaRad;
+    };
+
+    this.wardrobeUI.onEquipFlash = () => {
+      this.fittingRoom.triggerEquipFlash();
     };
 
     this.wardrobeUI.onClose = () => {
-      if (!this.started) {
-        this.started = true;
-        this.audio.init();
-        document.getElementById('title-screen')?.classList.add('hidden');
-        document.getElementById('hud')?.classList.remove('hidden');
-      }
-      this.syncUIBlockState();
+      this.closeWardrobeVault(true);
     };
   }
 
@@ -742,10 +748,40 @@ class GardenCityGame {
     this.paused = false;
     document.getElementById('pause-modal')?.classList.add('hidden');
     document.getElementById('title-screen')?.classList.add('hidden');
+    document.getElementById('hud')?.classList.add('hidden');
     this.cityMapUI.setOpen(false);
     this.shopMetroUI.closeAll();
-    this.player.vaultSpinAngle = 0;
+
+    // Activate dark luxury Fitting-Room 3D studio stage & mute outdoor sun/ambient lights
+    this.env.sunLight.visible = false;
+    this.env.hemiLight.visible = false;
+    this.env.ambientLight.visible = false;
+    this.fittingRoom.setActive(true);
+    this.player.resetVaultCamera(FITTING_ROOM_ORIGIN);
     this.wardrobeUI.setOpen(true);
+    this.syncUIBlockState();
+  }
+
+  private closeWardrobeVault(enterCityIfNotStarted = false): void {
+    if (this.wardrobeUI.isOpen) {
+      this.wardrobeUI.setOpen(false);
+    }
+    this.fittingRoom.setActive(false);
+    this.env.sunLight.visible = true;
+    this.env.hemiLight.visible = true;
+    this.env.ambientLight.visible = true;
+    this.player.restoreFromVaultShowcase();
+
+    if (enterCityIfNotStarted && !this.started) {
+      this.started = true;
+      this.audio.init();
+      document.getElementById('title-screen')?.classList.add('hidden');
+    }
+    if (this.started) {
+      document.getElementById('hud')?.classList.remove('hidden');
+    } else {
+      document.getElementById('title-screen')?.classList.remove('hidden');
+    }
     this.syncUIBlockState();
   }
 
@@ -1335,8 +1371,7 @@ class GardenCityGame {
         } else if (this.campaign.isJournalOpen) {
           this.campaign.toggleJournal(false);
         } else if (this.wardrobeUI.isOpen) {
-          this.wardrobeUI.setOpen(false);
-          this.syncUIBlockState();
+          this.closeWardrobeVault(false);
         } else if (this.cityMapUI.isOpen) {
           this.cityMapUI.setOpen(false);
           this.syncUIBlockState();
@@ -1353,8 +1388,7 @@ class GardenCityGame {
 
       if (input.wardrobeTogglePressed && !this.paused) {
         if (this.wardrobeUI.isOpen) {
-          this.wardrobeUI.setOpen(false);
-          this.syncUIBlockState();
+          this.closeWardrobeVault(false);
         } else {
           this.openWardrobeVault();
         }
@@ -1406,9 +1440,10 @@ class GardenCityGame {
       }
       this.metroTrains.update(dt, this.camera, 0);
     } else if (this.wardrobeUI.isOpen) {
-      // Live 3D Free Fire Lobby Turntable Showcase!
-      this.player.updateVaultShowcase(dt, this.camera);
-      this.env.update(dt, this.player.position, 0);
+      // Live 3D Luxury Fitting-Room Concentric-Ring Studio Showcase!
+      const isCompact = window.innerWidth < 900;
+      this.player.updateVaultShowcase(dt, this.camera, FITTING_ROOM_ORIGIN, this.wardrobeUI.getCameraFocus(), isCompact);
+      this.fittingRoom.update(dt, this.camera);
     } else if (
       this.started &&
       !this.paused &&
