@@ -24,6 +24,7 @@ export interface InputState {
   pauseTogglePressed: boolean;
   cameraFlipPressed: boolean;
   wardrobeTogglePressed: boolean;
+  carGarageTogglePressed: boolean;
   storyTogglePressed: boolean;
   holsterTogglePressed: boolean;
   scopeTogglePressed: boolean;
@@ -235,6 +236,7 @@ export class InputManager {
       pauseTogglePressed: this.justPressed.has('Escape') || Boolean(touch?.pauseTogglePressed),
       cameraFlipPressed: !this.uiBlocked && this.justPressed.has('KeyV'),
       wardrobeTogglePressed: this.justPressed.has('KeyK'),
+      carGarageTogglePressed: this.justPressed.has('KeyB') || Boolean(touch?.carGarageTogglePressed),
       storyTogglePressed: this.justPressed.has('KeyJ'),
       holsterTogglePressed: !this.uiBlocked && (this.justPressed.has('KeyU') || Boolean(touch?.holsterTogglePressed)),
       scopeTogglePressed: !this.uiBlocked && (this.justPressed.has('KeyZ') || this.mouseJustPressed.has(1)),

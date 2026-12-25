@@ -160,6 +160,7 @@
 
             <!-- Subtle quick-links once engine is ready (preserves all app controls) -->
             <div id="title-actions" class="nc-quick-links hidden">
+              <button id="btn-title-cars" type="button" class="nc-qlink nc-qlink-cyan">CAR SELECTION</button>
               <button id="btn-install-app" data-install-app-btn type="button" class="nc-qlink nc-qlink-cyan">⬇ INSTALL APP</button>
               <button id="btn-title-account" data-account-btn type="button" class="nc-qlink">GMAIL ACCOUNT</button>
               <button id="btn-title-privacy" data-privacy-btn type="button" class="nc-qlink">PRIVACY &amp; DATA</button>
@@ -384,6 +385,7 @@
           <span><b>Tab</b> Map</span>
           <span><b>M</b> Ride Metro</span>
           <span><b>K</b> Vault</span>
+          <span><b>B</b> Car Select</span>
           <span><b>F3</b> Debug</span>
           <span><b>Esc</b> Pause</span>
         </div>
@@ -549,6 +551,7 @@
             <button id="btn-pause-account" data-account-btn class="btn-secondary">GMAIL ACCOUNT / LOGIN</button>
             <button id="btn-rerun-bench" class="btn-secondary">RE-RUN 5s BENCHMARK</button>
             <button id="btn-pause-vault" class="btn-secondary">CHARACTERS &amp; VAULT [K]</button>
+            <button id="btn-pause-cars" class="btn-secondary">CAR SELECTION [B]</button>
             <button id="btn-pause-privacy" data-privacy-btn class="btn-secondary">PRIVACY &amp; DATA CONTROLS</button>
             <button id="btn-open-credits-pause" class="btn-secondary">CREDITS &amp; MIN SPECS</button>
             <button id="btn-respawn" class="btn-secondary">RETURN TO CENTRAL SAFEHOUSE</button>
@@ -558,6 +561,9 @@
 
       <!-- Futuristic Dark Studio Fitting-Room Character & Wardrobe Vault Overlay (Built via SafeDOM in WardrobeUI.ts) -->
       <div id="wardrobe-modal" class="vault-overlay hidden" role="dialog" aria-label="Character and Wardrobe Vault"></div>
+
+      <!-- Four-Step Sports-Car Configurator Overlay (Built via SafeDOM in CarConfiguratorUI.ts) -->
+      <div id="car-config-modal" class="vanta-root hidden" role="dialog" aria-label="Car Selection Configurator"></div>
 
       <!-- Credits Modal -->
       <div id="credits-modal" class="modal-overlay hidden">

@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import type { VehicleKind } from './VehicleSystem';
 import {
+  CAR_INTERIORS,
+  CAR_PAINTS,
+  CAR_WHEELS,
+  CarBuildConfig,
+  CarWheelId,
+  DEFAULT_CAR_CONFIG
+} from './CarConfigData';
+import {
   CharacterLoadout,
   DRESS_OPTIONS,
   PANTS_OPTIONS,
@@ -120,6 +128,47 @@ function makeDetailedWheel(radius: number, width: number): THREE.Group {
   const spoke1 = new THREE.Mesh(new THREE.BoxGeometry(width + 0.03, radius * 1.1, radius * 0.14), hubMat);
   const spoke2 = new THREE.Mesh(new THREE.BoxGeometry(width + 0.03, radius * 0.14, radius * 1.1), hubMat);
   g.add(spoke1, spoke2);
+
+  return g;
+}
+
+function makeCustomTrackWheel(radius: number, width: number, wheelStyle: CarWheelId): THREE.Group {
+  const g = new THREE.Group();
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.86, metalness: 0.06 });
+  const discMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.36, metalness: 0.85 });
+  const rimHex = wheelStyle === 'aero' ? 0x6c727d : wheelStyle === 'mesh' ? 0x1c1d21 : 0x141518;
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimHex, roughness: 0.22, metalness: 0.88 });
+  const centerHex = wheelStyle === 'mesh' ? 0xd9a938 : 0x9ca3af;
+  const centerMat = new THREE.MeshStandardMaterial({ color: centerHex, roughness: 0.24, metalness: 0.92 });
+
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 20), tireMat);
+  tire.rotation.z = Math.PI / 2;
+  tire.castShadow = true;
+  g.add(tire);
+
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, width * 0.72, 16), discMat);
+  disc.rotation.z = Math.PI / 2;
+  g.add(disc);
+
+  const barrel = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.66, 0.022, 8, 22), rimMat);
+  barrel.rotation.y = Math.PI / 2;
+  barrel.position.x = width * 0.44;
+  const barrelIn = barrel.clone();
+  barrelIn.position.x = -width * 0.44;
+  g.add(barrel, barrelIn);
+
+  const spokeCount = wheelStyle === 'mesh' ? 8 : wheelStyle === 'turbine' ? 7 : 5;
+  for (let i = 0; i < spokeCount; i++) {
+    const angle = (i / spokeCount) * Math.PI * 2;
+    const spokeW = wheelStyle === 'turbine' ? radius * 0.17 : wheelStyle === 'mesh' ? radius * 0.085 : radius * 0.11;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(width + 0.028, radius * 1.24, spokeW), rimMat);
+    spoke.rotation.x = angle;
+    g.add(spoke);
+  }
+
+  const centerNut = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.18, radius * 0.18, width + 0.04, 12), centerMat);
+  centerNut.rotation.z = Math.PI / 2;
+  g.add(centerNut);
 
   return g;
 }
@@ -474,7 +523,11 @@ function buildNpcDriverForKind(kind: VehicleKind, pose: DriverPose, colorSeed: n
  * Builds sculpted, clearcoated 4K-ready 3D Bengaluru vehicle meshes with open interiors,
  * clear tinted glass, steering wheels, seats, and visible drivers inside every vehicle.
  */
-export function buildVehicleModel(kind: VehicleKind, colorSeed: number): BuiltVehicleModel {
+export function buildVehicleModel(
+  kind: VehicleKind,
+  colorSeed: number,
+  customConfig?: CarBuildConfig
+): BuiltVehicleModel {
   const group = new THREE.Group();
   const bodyRoot = new THREE.Group();
   group.add(bodyRoot);
@@ -930,27 +983,51 @@ export function buildVehicleModel(kind: VehicleKind, colorSeed: number): BuiltVe
     addWheel(-1.18, 0.48, 2.25, 0.48, 0.36);
     addWheel(1.18, 0.48, 2.25, 0.48, 0.36);
   } else {
-    // Aerodynamic Sculpted Sports Coupe / Namma City Cab / Metro Patrol Interceptor
+    // Aerodynamic Sculpted Sports Coupe / Custom Garden GT Track Coupe / Namma City Cab / Patrol Interceptor
     // WITH HOLLOWED-OUT OPEN CABIN, SEATS, STEERING WHEEL & VISIBLE DRIVER!
+    const isGardenGT = kind === 'garden_gt';
     const isPatrol = kind === 'patrol';
     const isCab = kind === 'cab';
-    name = isPatrol ? 'Metro Patrol Interceptor' : isCab ? 'Namma City Cab' : 'Kaveri GT Coupe';
-    maxSpeed = isPatrol ? 43 : isCab ? 31 : 47;
-    accel = isPatrol ? 26 : isCab ? 19 : 29;
-    turnRate = isCab ? 2.5 : 2.85;
-    maxHealth = isPatrol ? 190 : 140;
-    halfLength = 2.3;
+    const cfg = customConfig || DEFAULT_CAR_CONFIG;
+    const paintDef = CAR_PAINTS[cfg.paintIndex] || CAR_PAINTS[0];
+    const wheelDef = CAR_WHEELS[cfg.wheelIndex] || CAR_WHEELS[0];
+    const interiorDef = CAR_INTERIORS[cfg.interiorIndex] || CAR_INTERIORS[0];
+
+    name = isGardenGT
+      ? `Garden GT • ${paintDef.name}`
+      : isPatrol
+        ? 'Metro Patrol Interceptor'
+        : isCab
+          ? 'Namma City Cab'
+          : 'Kaveri GT Coupe';
+    maxSpeed = isGardenGT ? 54 : isPatrol ? 43 : isCab ? 31 : 47;
+    accel = isGardenGT ? 32 : isPatrol ? 26 : isCab ? 19 : 29;
+    turnRate = isGardenGT ? 2.95 : isCab ? 2.5 : 2.85;
+    maxHealth = isGardenGT ? 220 : isPatrol ? 190 : 140;
+    halfLength = 2.34;
     driverPose = 'car';
 
     const sportColors = [0xdc2626, 0x0ea5e9, 0xf59e0b, 0x1e293b, 0xe2e8f0, 0x7c3aed];
-    const paintHex = isPatrol ? 0x172554 : isCab ? 0xf8fafc : sportColors[colorSeed % sportColors.length];
+    const paintHex = isGardenGT
+      ? paintDef.hex3D
+      : isPatrol
+        ? 0x172554
+        : isCab
+          ? 0xf8fafc
+          : sportColors[colorSeed % sportColors.length];
     const bodyPaint = new THREE.MeshPhysicalMaterial({
       color: paintHex,
-      roughness: 0.18,
-      metalness: 0.45,
+      roughness: isGardenGT ? 0.14 : 0.18,
+      metalness: isGardenGT ? 0.56 : 0.45,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.08
+      clearcoatRoughness: 0.06
     });
+    const customSeatMat = isGardenGT
+      ? new THREE.MeshStandardMaterial({ color: interiorDef.seatHex, roughness: 0.72, metalness: 0.08 })
+      : seatMat;
+    const customStitchMat = isGardenGT
+      ? new THREE.MeshStandardMaterial({ color: interiorDef.accentHex, roughness: 0.55 })
+      : null;
 
     // Lower chassis + sculpted hood & rear deck (hollow greenhouse above beltline y = 0.88!)
     const lowerProfile = new THREE.Shape();
@@ -986,14 +1063,20 @@ export function buildVehicleModel(kind: VehicleKind, colorSeed: number): BuiltVe
     bodyRoot.add(dash);
 
     for (const sx of [-0.4, 0.4]) {
-      const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.46), seatMat);
+      const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.46), customSeatMat);
       seatBase.position.set(sx, 0.56, 0.06);
-      const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.46, 0.12), seatMat);
+      const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.46, 0.12), customSeatMat);
       seatBack.position.set(sx, 0.84, 0.28);
       seatBack.rotation.x = 0.14;
-      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.09), seatMat);
+      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.09), customSeatMat);
       headrest.position.set(sx, 1.12, 0.32);
       bodyRoot.add(seatBase, seatBack, headrest);
+      if (customStitchMat) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.38, 0.13), customStitchMat);
+        stripe.position.set(sx, 0.84, 0.275);
+        stripe.rotation.x = 0.14;
+        bodyRoot.add(stripe);
+      }
     }
 
     // Steering wheel on Right-Hand Drive side (India!) aligned to driver's hands
@@ -1122,10 +1205,60 @@ export function buildVehicleModel(kind: VehicleKind, colorSeed: number): BuiltVe
       brakeLights.push(tl);
     }
 
-    addWheel(-0.96, 0.37, -1.36, 0.37, 0.25);
-    addWheel(0.96, 0.37, -1.36, 0.37, 0.25);
-    addWheel(-0.96, 0.37, 1.38, 0.37, 0.25);
-    addWheel(0.96, 0.37, 1.38, 0.37, 0.25);
+    if (isGardenGT) {
+      // Carbon track aero splitter, side skirts, swan-neck rear GT wing & full-width crimson LED bar
+      const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.06, 0.38), darkTrimMat);
+      splitter.position.set(0, 0.34, -2.26);
+      bodyRoot.add(splitter);
+
+      for (const sx of [-0.94, 0.94]) {
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 2.3), darkTrimMat);
+        skirt.position.set(sx, 0.36, 0.02);
+        bodyRoot.add(skirt);
+      }
+
+      const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.055, 0.3), darkTrimMat);
+      wingBlade.position.set(0, 1.16, 2.12);
+      bodyRoot.add(wingBlade);
+      for (const sx of [-0.52, 0.52]) {
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.14), darkTrimMat);
+        strut.position.set(sx, 1.0, 2.04);
+        bodyRoot.add(strut);
+      }
+      const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.06, 0.07), tailMat);
+      tailBar.position.set(0, 0.77, 2.31);
+      bodyRoot.add(tailBar);
+      brakeLights.push(tailBar);
+    }
+
+    if (isGardenGT) {
+      const caliperMat = new THREE.MeshStandardMaterial({
+        color: 0xc42a2a,
+        roughness: 0.28,
+        metalness: 0.4
+      });
+      const wheelPositions: Array<[number, number, number]> = [
+        [-0.98, 0.38, -1.38],
+        [0.98, 0.38, -1.38],
+        [-0.98, 0.38, 1.4],
+        [0.98, 0.38, 1.4]
+      ];
+      for (const [wx, wy, wz] of wheelPositions) {
+        const w = makeCustomTrackWheel(0.38, 0.27, wheelDef.id);
+        w.position.set(wx, wy, wz);
+        group.add(w);
+        wheels.push(w);
+        // Static crimson brake caliper mounted cleanly on the body suspension so it never spins with the rim!
+        const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.19, 0.11), caliperMat);
+        caliper.position.set(wx * 0.92, wy + 0.02, wz + (wz < 0 ? 0.14 : -0.14));
+        bodyRoot.add(caliper);
+      }
+    } else {
+      addWheel(-0.96, 0.37, -1.36, 0.37, 0.25);
+      addWheel(0.96, 0.37, -1.36, 0.37, 0.25);
+      addWheel(-0.96, 0.37, 1.38, 0.37, 0.25);
+      addWheel(0.96, 0.37, 1.38, 0.37, 0.25);
+    }
   }
 
   // Attach NPC driver & Player driver container onto the cabin's driverAnchor!

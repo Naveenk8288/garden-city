@@ -17,6 +17,7 @@ export interface TouchInputState {
   weaponWheel: boolean;
   mapTogglePressed: boolean;
   metroTogglePressed: boolean;
+  carGarageTogglePressed: boolean;
   pauseTogglePressed: boolean;
 }
 
@@ -63,6 +64,7 @@ export class TouchControlsUI {
     weaponWheel: false,
     mapTogglePressed: false,
     metroTogglePressed: false,
+    carGarageTogglePressed: false,
     pauseTogglePressed: false
   };
 
@@ -90,6 +92,7 @@ export class TouchControlsUI {
         { className: 'touch-top-bar' },
         el('button', { className: 'touch-pill-btn', text: 'MAP', attrs: { 'data-tap': 'map' } }),
         el('button', { className: 'touch-pill-btn', text: 'METRO', attrs: { 'data-tap': 'metro' } }),
+        el('button', { className: 'touch-pill-btn', text: 'CAR', attrs: { 'data-tap': 'car' } }),
         el('button', { className: 'touch-pill-btn', text: 'GUNS', attrs: { 'data-hold': 'weaponWheel' } }),
         el('button', { className: 'touch-pill-btn', text: '☰ MENU', attrs: { 'data-tap': 'pause' } })
       ),
@@ -151,6 +154,7 @@ export class TouchControlsUI {
     this.state.holsterTogglePressed = false;
     this.state.mapTogglePressed = false;
     this.state.metroTogglePressed = false;
+    this.state.carGarageTogglePressed = false;
     this.state.pauseTogglePressed = false;
     return snap;
   }
@@ -281,6 +285,7 @@ export class TouchControlsUI {
         else if (tap === 'holster') this.state.holsterTogglePressed = true;
         else if (tap === 'map') this.state.mapTogglePressed = true;
         else if (tap === 'metro') this.state.metroTogglePressed = true;
+        else if (tap === 'car') this.state.carGarageTogglePressed = true;
         else if (tap === 'pause') this.state.pauseTogglePressed = true;
 
         if (hold === 'fire') {

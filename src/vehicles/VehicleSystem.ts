@@ -4,9 +4,10 @@ import { getZoneAtWorldPos } from '../world/bengaluruData';
 import { InputState } from '../engine/InputManager';
 import { PhysicsWorld } from '../engine/PhysicsWorld';
 import { buildPlayerDriverForPose, buildVehicleModel, DriverPose } from './VehicleModels';
+import { CarBuildConfig } from './CarConfigData';
 import { CharacterLoadout, DEFAULT_LOADOUT } from '../entities/CustomizationData';
 
-export type VehicleKind = 'auto' | 'bike' | 'cab' | 'car' | 'bus' | 'truck' | 'patrol';
+export type VehicleKind = 'auto' | 'bike' | 'cab' | 'car' | 'garden_gt' | 'bus' | 'truck' | 'patrol';
 
 export interface RadioStation {
   name: string;
@@ -150,9 +151,15 @@ export class VehicleSystem {
     this.scene.add(this.playerHeadlightL, this.playerHeadlightR);
   }
 
-  public spawnVehicle(kind: VehicleKind, pos: THREE.Vector3, yaw: number, isTraffic = false): VehicleInstance {
+  public spawnVehicle(
+    kind: VehicleKind,
+    pos: THREE.Vector3,
+    yaw: number,
+    isTraffic = false,
+    customConfig?: CarBuildConfig
+  ): VehicleInstance {
     const id = `veh_${++this.idCounter}`;
-    const built = buildVehicleModel(kind, this.idCounter);
+    const built = buildVehicleModel(kind, this.idCounter, customConfig);
     built.group.position.copy(pos);
     built.group.rotation.y = yaw;
     this.scene.add(built.group);
@@ -206,6 +213,27 @@ export class VehicleSystem {
 
     this.vehicles.push(veh);
     return veh;
+  }
+
+  /**
+   * Spawns (or replaces) the player's configured Garden GT Track Coupe on the road
+   * and puts the player straight into the driver's seat.
+   */
+  public spawnAndEnterCustomCar(config: CarBuildConfig, pos: THREE.Vector3, yaw: number): VehicleInstance {
+    if (this.activeVehicle) {
+      this.exitVehicle();
+    }
+    // Remove previous personal Garden GT so the road stays tidy
+    for (let i = this.vehicles.length - 1; i >= 0; i--) {
+      const existing = this.vehicles[i];
+      if (existing.kind === 'garden_gt') {
+        this.scene.remove(existing.mesh);
+        this.vehicles.splice(i, 1);
+      }
+    }
+    const car = this.spawnVehicle('garden_gt', new THREE.Vector3(pos.x, Math.max(0.05, pos.y), pos.z), yaw, false, config);
+    this.enterVehicle(car);
+    return car;
   }
 
   public findNearestVehicle(pos: THREE.Vector3, maxDist = 5.6): VehicleInstance | null {

@@ -16,6 +16,7 @@ export const KNOWN_LOCAL_STORAGE_KEYS = [
   'garden_city_account_v1',
   'garden_city_underworld_save_v1',
   'garden_city_character_loadout_v2',
+  'garden_city_car_config_v1',
   'garden_city_campaign_v1',
   'garden_city_hw_profile_v1',
   'garden_city_quality_prefs_v1'

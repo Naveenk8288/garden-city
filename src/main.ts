@@ -39,6 +39,15 @@ import { PrivacyManager, safeStorageGet, safeStorageSet } from './security/Priva
 import { clearChildren, el } from './security/SafeDOM';
 import { LaunchSplashAndAuth } from './ui/LaunchSplashAndAuth';
 import { StartHeroController } from './ui/StartHeroController';
+import { CarConfiguratorUI } from './ui/CarConfiguratorUI';
+import {
+  CAR_INTERIORS,
+  CAR_PAINTS,
+  CAR_WHEELS,
+  CarBuildConfig,
+  loadCarConfig,
+  saveCarConfig
+} from './vehicles/CarConfigData';
 import {
   CharacterLoadout,
   loadCharacterLoadout,
@@ -86,6 +95,8 @@ class GardenCityGame {
   private shopMetroUI = new ShopMetroUI();
   private wardrobeUI!: WardrobeUI;
   private fittingRoom!: FittingRoomStage;
+  private carConfigurator!: CarConfiguratorUI;
+  private carConfig: CarBuildConfig = loadCarConfig();
   private dialogue!: DialogueSystem;
   private cutscenes!: CutsceneManager;
   private campaign!: CampaignManager;
@@ -265,6 +276,7 @@ class GardenCityGame {
     this.setLoadProgress('Initializing Combat, Crews, Vehicles & Namma Metro...', 86);
     this.wardrobeUI = new WardrobeUI(this.characterLoadout);
     this.fittingRoom = new FittingRoomStage(this.scene);
+    this.carConfigurator = new CarConfiguratorUI(this.carConfig);
     this.player = new PlayerController(this.scene, this.physics, spawnPos, this.characterLoadout);
     this.player.yaw = roadSpot.yaw;
     this.player.characterYaw = roadSpot.yaw;
@@ -745,6 +757,65 @@ class GardenCityGame {
     this.wardrobeUI.onClose = () => {
       this.closeWardrobeVault(true);
     };
+
+    this.carConfigurator.onClose = () => {
+      if (this.started) {
+        document.getElementById('hud')?.classList.remove('hidden');
+      } else {
+        document.getElementById('title-screen')?.classList.remove('hidden');
+      }
+      this.syncUIBlockState();
+    };
+
+    this.carConfigurator.onDriveCar = (cfg) => {
+      this.driveConfiguredCar(cfg);
+    };
+  }
+
+  private openCarConfigurator(): void {
+    if (this.metroTrains.boardedTrain) {
+      this.metroTrains.exitTrain(false);
+    }
+    if (this.wardrobeUI.isOpen) {
+      this.closeWardrobeVault(false);
+    }
+    this.paused = false;
+    document.getElementById('pause-modal')?.classList.add('hidden');
+    document.getElementById('title-screen')?.classList.add('hidden');
+    document.getElementById('hud')?.classList.add('hidden');
+    this.cityMapUI.setOpen(false);
+    this.shopMetroUI.closeAll();
+    this.carConfigurator.setOpen(true);
+    this.syncUIBlockState();
+  }
+
+  private driveConfiguredCar(cfg: CarBuildConfig): void {
+    this.carConfig = { ...cfg };
+    saveCarConfig(this.carConfig);
+
+    if (!this.started) {
+      this.started = true;
+      this.audio.init();
+      document.getElementById('title-screen')?.classList.add('hidden');
+    }
+    document.getElementById('hud')?.classList.remove('hidden');
+
+    const roadSpot = this.streamer.findNearestRoadPoint(this.player.position.x, this.player.position.z);
+    const spawnPt = new THREE.Vector3(roadSpot.x, 0.08, roadSpot.z);
+    const car = this.vehicles.spawnAndEnterCustomCar(this.carConfig, spawnPt, roadSpot.yaw);
+    this.player.inVehicle = true;
+    this.player.mesh.visible = false;
+    this.player.teleport(car.position.x, car.position.y, car.position.z);
+
+    const paint = CAR_PAINTS[cfg.paintIndex] || CAR_PAINTS[0];
+    const wheel = CAR_WHEELS[cfg.wheelIndex] || CAR_WHEELS[0];
+    const mat = CAR_INTERIORS[cfg.interiorIndex] || CAR_INTERIORS[0];
+    this.shopMetroUI.showToast(
+      `Driving Garden GT (${paint.name} • ${wheel.name} • ${mat.line1}) — [E] Exit • [Space] Drift`,
+      4.5
+    );
+    this.canvas.focus();
+    this.syncUIBlockState();
   }
 
   private applyCharacterPerks(loadout: CharacterLoadout): void {
@@ -959,6 +1030,7 @@ class GardenCityGame {
       this.shopMetroUI.shopOpen ||
       this.weaponUI.isOpen ||
       this.wardrobeUI.isOpen ||
+      this.carConfigurator.isOpen ||
       this.dialogue.isOpen ||
       this.campaign.isJournalOpen ||
       this.cutscenes.isPlaying ||
@@ -996,6 +1068,16 @@ class GardenCityGame {
 
     document.getElementById('btn-pause-vault')?.addEventListener('click', () => {
       this.openWardrobeVault();
+    });
+
+    document.getElementById('btn-title-cars')?.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLElement)?.blur();
+      this.audio.init();
+      this.openCarConfigurator();
+    });
+
+    document.getElementById('btn-pause-cars')?.addEventListener('click', () => {
+      this.openCarConfigurator();
     });
 
     const openCredits = () => document.getElementById('credits-modal')?.classList.remove('hidden');
@@ -1388,6 +1470,10 @@ class GardenCityGame {
           this.campaign.toggleJournal(false);
         } else if (this.wardrobeUI.isOpen) {
           this.closeWardrobeVault(false);
+        } else if (this.carConfigurator.isOpen) {
+          this.carConfigurator.setOpen(false);
+          if (this.started) document.getElementById('hud')?.classList.remove('hidden');
+          this.syncUIBlockState();
         } else if (this.cityMapUI.isOpen) {
           this.cityMapUI.setOpen(false);
           this.syncUIBlockState();
@@ -1407,6 +1493,16 @@ class GardenCityGame {
           this.closeWardrobeVault(false);
         } else {
           this.openWardrobeVault();
+        }
+      }
+
+      if (input.carGarageTogglePressed && !this.paused) {
+        if (this.carConfigurator.isOpen) {
+          this.carConfigurator.setOpen(false);
+          document.getElementById('hud')?.classList.remove('hidden');
+          this.syncUIBlockState();
+        } else {
+          this.openCarConfigurator();
         }
       }
 
@@ -1433,7 +1529,7 @@ class GardenCityGame {
       }
 
       // Weapon Wheel (Hold Q or Tap GUNS on Touch)
-      if (!this.paused && !this.wardrobeUI.isOpen && !this.cityMapUI.isOpen && !this.shopMetroUI.metroOpen && !this.shopMetroUI.shopOpen && !this.player.inVehicle) {
+      if (!this.paused && !this.wardrobeUI.isOpen && !this.carConfigurator.isOpen && !this.cityMapUI.isOpen && !this.shopMetroUI.metroOpen && !this.shopMetroUI.shopOpen && !this.player.inVehicle) {
         this.weaponUI.setOpen(input.weaponWheel, this.weapons, (id) => {
           this.weapons.equip(id);
           this.touchControls.closeWeaponWheel();
@@ -1463,6 +1559,7 @@ class GardenCityGame {
     } else if (
       this.started &&
       !this.paused &&
+      !this.carConfigurator.isOpen &&
       !this.dialogue.isOpen &&
       !this.campaign.isJournalOpen &&
       !this.cityMapUI.isOpen &&
